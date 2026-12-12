@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>City Affordability Through Income and Cost of Living</title>
+<meta name="description" content="Cost-adjusted household income for 387 U.S. metropolitan areas, combining 2024 ACS income data with BEA Regional Price Parities.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #f4f5f1;
+    --ink: #17232d;
+    --slate: #5c6b77;
+    --rule: #cdd4d8;
+    --panel: #e9ecea;
+    --accent: #a3611c;
+    --serif: "Source Serif 4", "Iowan Old Style", Georgia, serif;
+    --sans: "Source Sans 3", "Segoe UI", system-ui, sans-serif;
+    --measure: 68ch;
+  }
+
+  * { box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+  }
+
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 1.125rem;
+    line-height: 1.6;
+  }
+
+  a { color: var(--ink); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+  a:hover { color: var(--accent); }
+  a:focus-visible, button:focus-visible, input:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+  }
+
+  .wrap {
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 0 1.5rem;
+  }
+
+  .prose {
+    max-width: var(--measure);
+  }
+
+  /* ---------- Top bar ---------- */
+  header.site {
+    border-bottom: 1px solid var(--rule);
+    position: sticky;
+    top: 0;
+    background: rgba(244, 245, 241, 0.94);
+    backdrop-filter: blur(6px);
+    z-index: 10;
+  }
+  header.site .wrap {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
+    padding-top: 0.85rem;
+    padding-bottom: 0.85rem;
+  }
+  .brand {
+    font-family: var(--serif);
+    font-weight: 600;
+    font-size: 1.05rem;
+    text-decoration: none;
+  }
+  nav.main a {
+    font-size: 0.98rem;
+    color: var(--slate);
+    text-decoration: none;
+    margin-left: 1.25rem;
+  }
+  nav.main a:hover { color: var(--ink); text-decoration: underline; }
+
+  /* ---------- Hero ---------- */
+  .hero {
+    padding: 4.5rem 0 3.5rem;
+  }
+  .hero h1 {
+    font-family: var(--serif);
+    font-weight: 700;
+    font-size: clamp(2.4rem, 5.2vw, 3.9rem);
+    line-height: 1.08;
+    letter-spacing: -0.015em;
+    margin: 0 0 1.25rem;
+    max-width: 16ch;
+  }
+  .hero .deck {
+    font-size: 1.3rem;
+    color: var(--slate);
+    max-width: 44ch;
+    margin: 0 0 2rem;
+  }
+  .hero .byline {
+    font-size: 1rem;
+    color: var(--slate);
+    margin: 0;
+  }
+
+  /* ---------- Calculator (signature element) ---------- */
+  .calc {
+    margin-top: 3rem;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0;
+    border-top: 2px solid var(--ink);
+    border-bottom: 1px solid var(--rule);
+  }
+  .calc-col {
+    padding: 1.75rem 1.75rem 1.75rem 0;
+  }
+  .calc-col + .calc-col {
+    padding: 1.75rem 0 1.75rem 1.75rem;
+    border-left: 1px solid var(--rule);
+  }
+  .calc h2 {
+    font-family: var(--serif);
+    font-size: 1.35rem;
+    margin: 0 0 0.35rem;
+  }
+  .calc p.small {
+    font-size: 0.98rem;
+    color: var(--slate);
+    margin: 0 0 1.25rem;
+  }
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    margin-bottom: 1rem;
+  }
+  .field label {
+    font-size: 1rem;
+    font-weight: 600;
+  }
+  .field input {
+    font: inherit;
+    font-size: 1.1rem;
+    padding: 0.55rem 0.7rem;
+    border: 1px solid #9aa7b0;
+    background: #fff;
+    color: var(--ink);
+    border-radius: 2px;
+    max-width: 16rem;
+  }
+  .result {
+    margin-top: 1.25rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--rule);
+  }
+  .result .figure {
+    font-family: var(--serif);
+    font-size: 2.4rem;
+    font-weight: 700;
+    color: var(--accent);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.1;
+  }
+  .result .note {
+    font-size: 1rem;
+    color: var(--slate);
+    margin: 0.4rem 0 0;
+  }
+  .calc-error {
+    color: #8a2a1f;
+    font-size: 0.98rem;
+    min-height: 1.2rem;
+    margin: 0.5rem 0 0;
+  }
+
+  /* ---------- Sections ---------- */
+  section.block {
+    padding: 4rem 0;
+    border-top: 1px solid var(--rule);
+  }
+  section.block h2 {
+    font-family: var(--serif);
+    font-size: clamp(1.7rem, 3vw, 2.25rem);
+    line-height: 1.15;
+    margin: 0 0 1.25rem;
+    letter-spacing: -0.01em;
+  }
+  section.block h3 {
+    font-family: var(--serif);
+    font-size: 1.3rem;
+    margin: 2.25rem 0 0.6rem;
+  }
+  section.block p { margin: 0 0 1.1rem; }
+  section.block ul { padding-left: 1.2rem; margin: 0 0 1.25rem; }
+  section.block li { margin-bottom: 0.5rem; }
+
+  .formula {
+    font-family: var(--serif);
+    font-size: 1.2rem;
+    background: var(--panel);
+    padding: 1.1rem 1.4rem;
+    margin: 1.25rem 0 1.5rem;
+    border-left: 3px solid var(--ink);
+    max-width: var(--measure);
+    overflow-x: auto;
+  }
+  .formula .def { font-family: var(--sans); font-size: 1rem; color: var(--slate); display: block; margin-top: 0.5rem; }
+
+  /* Hypothetical comparison */
+  .pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1px;
+    background: var(--rule);
+    border: 1px solid var(--rule);
+    margin: 1.5rem 0 0.5rem;
+    max-width: 640px;
+  }
+  .pair > div {
+    background: var(--paper);
+    padding: 1.25rem;
+  }
+  .pair .lbl { font-size: 0.98rem; color: var(--slate); margin: 0; }
+  .pair .amt { font-family: var(--serif); font-size: 1.7rem; font-weight: 700; margin: 0.15rem 0 0.6rem; font-variant-numeric: tabular-nums; }
+  .pair .adj { font-family: var(--serif); font-size: 1.25rem; font-weight: 600; margin: 0; font-variant-numeric: tabular-nums; }
+  .caption { font-size: 0.95rem; color: var(--slate); margin-top: 0.5rem; }
+
+  /* Data table */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 1rem;
+    margin: 1rem 0 1.5rem;
+    font-variant-numeric: tabular-nums;
+  }
+  caption {
+    caption-side: bottom;
+    text-align: left;
+    font-size: 0.92rem;
+    color: var(--slate);
+    padding-top: 0.6rem;
+  }
+  th, td {
+    text-align: left;
+    padding: 0.55rem 0.6rem;
+    border-bottom: 1px solid var(--rule);
+    vertical-align: top;
+  }
+  th {
+    font-weight: 600;
+    border-bottom: 2px solid var(--ink);
+    font-size: 0.98rem;
+  }
+  td.num, th.num { text-align: right; }
+  tr.hi td { background: #e4ebe6; }
+
+  /* Stat strip */
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0;
+    border-top: 1px solid var(--ink);
+    border-bottom: 1px solid var(--rule);
+    margin: 2rem 0 2.5rem;
+  }
+  .stats > div {
+    padding: 1.1rem 1rem 1.1rem 0;
+  }
+  .stats > div + div {
+    padding-left: 1rem;
+    border-left: 1px solid var(--rule);
+  }
+  .stats .v {
+    font-family: var(--serif);
+    font-size: 2.1rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.1;
+  }
+  .stats .k {
+    font-size: 0.98rem;
+    color: var(--slate);
+    margin-top: 0.35rem;
+    line-height: 1.35;
+  }
+
+  /* Bar chart */
+  .bars { margin: 1.25rem 0 0.5rem; }
+  .bar-row {
+    display: grid;
+    grid-template-columns: 13rem 1fr 5.5rem;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 0.55rem;
+    font-size: 1rem;
+  }
+  .bar-row .name { text-align: right; }
+  .bar-track {
+    background: var(--panel);
+    height: 1.25rem;
+    position: relative;
+  }
+  .bar-fill {
+    height: 100%;
+    background: var(--slate);
+  }
+  .bar-row.top .bar-fill { background: var(--accent); }
+  .bar-row .val {
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+  }
+
+  /* Rank shift */
+  .shift-up { color: #2f6b45; font-weight: 600; }
+  .shift-down { color: #8a2a1f; font-weight: 600; }
+
+  /* Links / resources */
+  .resources {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1.5rem;
+    margin-top: 1.5rem;
+  }
+  .resource {
+    border-top: 2px solid var(--ink);
+    padding-top: 1rem;
+  }
+  .resource h3 { margin: 0 0 0.4rem; font-size: 1.25rem; }
+  .resource p { font-size: 1rem; color: var(--slate); margin: 0 0 0.9rem; }
+  .resource a.btn {
+    display: inline-block;
+    font-weight: 600;
+    text-decoration: none;
+    border-bottom: 1px solid var(--ink);
+    padding-bottom: 2px;
+  }
+  .resource a.btn:hover { color: var(--accent); border-color: var(--accent); }
+
+  .team { font-size: 1rem; color: var(--slate); }
+
+  footer {
+    border-top: 1px solid var(--rule);
+    padding: 2rem 0 3rem;
+    font-size: 0.95rem;
+    color: var(--slate);
+  }
+
+  /* ---------- Responsive ---------- */
+  @media (max-width: 860px) {
+    .calc { grid-template-columns: 1fr; }
+    .calc-col, .calc-col + .calc-col {
+      padding: 1.5rem 0;
+    }
+    .calc-col + .calc-col { border-left: none; border-top: 1px solid var(--rule); }
+    .stats { grid-template-columns: 1fr 1fr; }
+    .stats > div:nth-child(3) { padding-left: 0; border-left: none; }
+    .stats > div:nth-child(n+3) { border-top: 1px solid var(--rule); }
+    .resources { grid-template-columns: 1fr; }
+    .bar-row { grid-template-columns: 8.5rem 1fr 4.5rem; }
+    nav.main { display: none; }
+  }
+  @media (max-width: 520px) {
+    body { font-size: 1.05rem; }
+    .pair { grid-template-columns: 1fr; }
+    .bar-row { grid-template-columns: 6.5rem 1fr 4rem; gap: 0.5rem; font-size: 0.92rem; }
+    table { font-size: 0.92rem; }
+    th, td { padding: 0.45rem 0.35rem; }
+  }
+</style>
+</head>
+<body>
+
+<header class="site">
+  <div class="wrap">
+    <a class="brand" href="#top">City Affordability</a>
+    <nav class="main" aria-label="Sections">
+      <a href="#overview">Overview</a>
+      <a href="#method">Method</a>
+      <a href="#results">Results</a>
+      <a href="#limits">Limits</a>
+      <a href="#resources">Resources</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+
+  <div class="wrap">
+    <div class="hero">
+      <h1>City Affordability Through Income and Cost of Living</h1>
+      <p class="deck">A household earning more in one metro can still have less purchasing power. We adjusted 2024 median household income for regional prices across 387 U.S. metropolitan areas.</p>
+      <p class="byline">Richard Nguyen, Colby O’Connell, Jaden Mounkhaty · CS/CMDA/STAT 3654, Virginia Tech, Fall 2026</p>
+
+      <div class="calc" aria-label="Purchasing power calculator">
+        <div class="calc-col">
+          <h2>What is your income worth?</h2>
+          <p class="small">Enter a household income and the regional price parity (RPP) of a metro. The RPP is 100 at national-average prices.</p>
+          <div class="field">
+            <label for="inc">Household income ($)</label>
+            <input id="inc" type="number" min="0" step="1000" value="100000" inputmode="numeric">
+          </div>
+          <div class="field">
+            <label for="rpp">Regional price parity (RPP)</label>
+            <input id="rpp" type="number" min="1" step="0.1" value="115" inputmode="decimal">
+          </div>
+          <div class="result" aria-live="polite">
+            <div class="figure" id="adjOut">$86,957</div>
+            <p class="note">Income at national-average prices. Lower RPP means more purchasing power for the same nominal income.</p>
+          </div>
+          <p class="calc-error" id="calcErr"></p>
+        </div>
+
+        <div class="calc-col">
+          <h2>What would a move require?</h2>
+          <p class="small">Income needed in a destination metro to keep the same purchasing power as your current metro.</p>
+          <div class="field">
+            <label for="incA">Current income ($)</label>
+            <input id="incA" type="number" min="0" step="1000" value="100000" inputmode="numeric">
+          </div>
+          <div class="field">
+            <label for="rppA">Current RPP</label>
+            <input id="rppA" type="number" min="1" step="0.1" value="115" inputmode="decimal">
+          </div>
+          <div class="field">
+            <label for="rppB">Destination RPP</label>
+            <input id="rppB" type="number" min="1" step="0.1" value="90" inputmode="decimal">
+          </div>
+          <div class="result" aria-live="polite">
+            <div class="figure" id="moveOut">$78,261</div>
+            <p class="note">Equivalent income in the destination metro. This covers prices only, not taxes, housing type, or household size.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- OVERVIEW -->
+  <section class="block" id="overview">
+    <div class="wrap">
+      <div class="prose">
+        <h2>Overview</h2>
+        <p>Choosing where to live often means weighing salaries against housing and everyday expenses. A median household income that looks high in one metro can buy less than a lower figure somewhere cheaper. Comparing incomes at face value can therefore lead to the wrong conclusion about whether a move pays off.</p>
+        <p>This project asks which U.S. metropolitan areas give households the greatest purchasing power once regional prices are taken into account. It also tests how much the answer depends on two choices: whether prices are adjusted at all, and whether we use the median or the mean household income.</p>
+
+        <h3>A hypothetical comparison</h3>
+        <p>Area A has a $100,000 household income and an RPP of 115, meaning prices sit 15% above the national level. Area B has $85,000 and an RPP of 90. At national-average prices, Area B gives more purchasing power despite the lower income.</p>
+        <div class="pair">
+          <div>
+            <p class="lbl">Area A · income $100,000 · RPP 115</p>
+            <p class="amt">$100,000</p>
+            <p class="adj">$86,957 adjusted</p>
+          </div>
+          <div>
+            <p class="lbl">Area B · income $85,000 · RPP 90</p>
+            <p class="amt">$85,000</p>
+            <p class="adj">$94,444 adjusted</p>
+          </div>
+        </div>
+        <p class="caption">Figures are hypothetical and show the adjustment at work.</p>
+
+        <h3>Research questions</h3>
+        <ul>
+          <li>Which metro areas provide the greatest household purchasing power?</li>
+          <li>How much does price adjustment change income-based rankings?</li>
+          <li>Does using the mean instead of the median change the conclusions?</li>
+          <li>What income keeps purchasing power constant when someone relocates?</li>
+        </ul>
+        <p>We define affordability as purchasing power, meaning income expressed at national prices. It is not a minimum budget and not a full measure of quality of life.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- METHOD -->
+  <section class="block" id="method">
+    <div class="wrap">
+      <div class="prose">
+        <h2>Method</h2>
+
+        <h3>Data sources</h3>
+        <p>We used 2024 observations from two public sources. Both are joined on the five-digit Core Based Statistical Area (CBSA) code rather than on place names, which avoids mismatches caused by punctuation or naming differences.</p>
+        <table>
+          <thead>
+            <tr><th>Source</th><th>Table</th><th>Variable</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>U.S. Census Bureau, ACS 1-year</td><td>B19013</td><td>Median household income</td></tr>
+            <tr><td>U.S. Census Bureau, ACS 1-year</td><td>B19025</td><td>Aggregate household income</td></tr>
+            <tr><td>U.S. Census Bureau, ACS 1-year</td><td>B11001</td><td>Total households</td></tr>
+            <tr><td>Bureau of Economic Analysis</td><td>MARPP, line 1</td><td>All-items regional price parity</td></tr>
+          </tbody>
+        </table>
+        <p>All 387 BEA metropolitan areas matched to ACS records. 148 ACS metro and micro records outside the BEA metropolitan universe were excluded. The joined data had no duplicate codes and no missing required values. Each metro counts as one observation regardless of population.</p>
+
+        <h3>Adjusting income for prices</h3>
+        <p>The primary measure divides median household income by the RPP, scaled so that 100 represents the national price level.</p>
+        <div class="formula">
+          A<sub>i</sub> = M<sub>i</sub> ÷ (P<sub>i</sub> / 100)
+          <span class="def">M is median household income and P is the all-items RPP for metro i. An RPP above 100 lowers the adjusted figure; below 100 raises it.</span>
+        </div>
+        <p>For the sensitivity analysis we use the mean household income, calculated as aggregate household income divided by total households, with the same price adjustment.</p>
+        <div class="formula">
+          I<sub>i</sub> = T<sub>i</sub> ÷ H<sub>i</sub> &nbsp;&nbsp;&nbsp; B<sub>i</sub> = I<sub>i</sub> ÷ (P<sub>i</sub> / 100)
+          <span class="def">T is aggregate household income and H is the number of households.</span>
+        </div>
+        <p>The adjusted value is an income expressed at national-average prices. It is not take-home pay and does not account for expenses, taxes, or household size.</p>
+
+        <h3>Comparing the rankings</h3>
+        <p>Because affordability is not a labeled prediction task, we did not use accuracy metrics or a train/test split. Instead we compared three rankings: nominal median income (the baseline), adjusted median income (the primary measure), and adjusted mean income (the sensitivity check). Agreement across all 387 metros was summarized with Spearman rank correlation, and we counted shared metros in the top ten, since overall correlation can hide large changes for individual places.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- RESULTS -->
+  <section class="block" id="results">
+    <div class="wrap">
+      <div class="prose">
+        <h2>Results</h2>
+        <p>Regional prices vary widely. The all-items RPP ranges from 83.60 to 115.61, meaning the cheapest metro is about 16.4% below the national level and the most expensive about 15.6% above. Identical incomes can therefore have very different purchasing power depending on location.</p>
+      </div>
+
+      <div class="stats" role="list">
+        <div role="listitem"><div class="v">0.944</div><div class="k">Spearman correlation between nominal and adjusted median rankings</div></div>
+        <div role="listitem"><div class="v">8 of 10</div><div class="k">Top ten metros shared by nominal and adjusted median rankings</div></div>
+        <div role="listitem"><div class="v">0.792</div><div class="k">Correlation between regional prices and nominal median income</div></div>
+        <div role="listitem"><div class="v">94.89</div><div class="k">Mean RPP across metros. The median is 93.54.</div></div>
+      </div>
+
+      <div class="prose">
+        <h3>Top ten metros by adjusted median income</h3>
+        <p>San Jose keeps first place. Lexington Park moves from fifth to second, and Raleigh enters the top ten after rising from 21st. Figures are in dollars at national-average prices.</p>
+      </div>
+
+      <div class="bars" id="bars" aria-label="Bar chart of adjusted median income for the top ten metros"></div>
+
+      <div class="prose">
+        <p class="caption">Source: 2024 ACS B19013 and BEA MARPP. Adjusted values in thousands of dollars shown at right.</p>
+
+        <h3>Full top-ten comparison</h3>
+        <p>Median and mean ranks come from the 387-metro comparison, so a metro can rank very differently depending on the income statistic.</p>
+      </div>
+
+      <div style="overflow-x:auto;">
+        <table>
+          <caption>Ten highest-ranked metros by adjusted median income, 2024. Ranks refer to all 387 metros. Mean columns are from the milestone analysis.</caption>
+          <thead>
+            <tr>
+              <th scope="col">Metropolitan area</th>
+              <th scope="col" class="num">Nominal median rank</th>
+              <th scope="col" class="num">Adjusted median ($)</th>
+              <th scope="col" class="num">Median rank</th>
+              <th scope="col" class="num">Adjusted mean ($)</th>
+              <th scope="col" class="num">Mean rank</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="hi"><td>San Jose–Sunnyvale–Santa Clara, CA</td><td class="num">1</td><td class="num">149,245</td><td class="num">1</td><td class="num">205,955</td><td class="num">1</td></tr>
+            <tr><td>Lexington Park, MD</td><td class="num">5</td><td class="num">121,483</td><td class="num">2</td><td class="num">150,421</td><td class="num">6</td></tr>
+            <tr><td>San Francisco–Oakland–Fremont, CA</td><td class="num">2</td><td class="num">117,279</td><td class="num">3</td><td class="num">166,142</td><td class="num">3</td></tr>
+            <tr><td>Washington–Arlington–Alexandria, DC metro</td><td class="num">3</td><td class="num">115,944</td><td class="num">4</td><td class="num">152,789</td><td class="num">5</td></tr>
+            <tr><td>Napa, CA</td><td class="num">4</td><td class="num">109,062</td><td class="num">5</td><td class="num">154,044</td><td class="num">4</td></tr>
+            <tr><td>Bridgeport–Stamford–Danbury, CT</td><td class="num">7</td><td class="num">108,925</td><td class="num">6</td><td class="num">179,025</td><td class="num">2</td></tr>
+            <tr><td>Boston–Cambridge–Newton, MA–NH</td><td class="num">6</td><td class="num">108,829</td><td class="num">7</td><td class="num">147,800</td><td class="num">7</td></tr>
+            <tr><td>Raleigh–Cary, NC</td><td class="num">21</td><td class="num">104,062</td><td class="num">8</td><td class="num">138,810</td><td class="num">13</td></tr>
+            <tr><td>Oxnard–Thousand Oaks–Ventura, CA</td><td class="num">8</td><td class="num">103,351</td><td class="num">9</td><td class="num">132,588</td><td class="num">21</td></tr>
+            <tr><td>Bremerton–Silverdale–Port Orchard, WA</td><td class="num">11</td><td class="num">103,262</td><td class="num">10</td><td class="num">127,617</td><td class="num">28</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="prose">
+        <h3>Biggest movers</h3>
+        <p>Adjusting for prices can move a metro dramatically in either direction. Raleigh gains 13 places, because its nominal income of $102,144 sits against an RPP just under 100. San Francisco slips from second to third despite a nominal income of $135,590, because its RPP of 115.613 is the price headwind. Miami falls from 125th to 315th.</p>
+      </div>
+
+      <div style="overflow-x:auto;">
+        <table>
+          <caption>Selected metros, nominal median rank versus adjusted median rank. Positive change means the metro moved up.</caption>
+          <thead>
+            <tr>
+              <th scope="col">Metropolitan area</th>
+              <th scope="col" class="num">Nominal rank</th>
+              <th scope="col" class="num">Adjusted rank</th>
+              <th scope="col" class="num">Change</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>Raleigh–Cary, NC</td><td class="num">21</td><td class="num">8</td><td class="num shift-up">+13</td></tr>
+            <tr><td>Lexington Park, MD</td><td class="num">5</td><td class="num">2</td><td class="num shift-up">+3</td></tr>
+            <tr><td>Bridgeport–Stamford–Danbury, CT</td><td class="num">7</td><td class="num">6</td><td class="num shift-up">+1</td></tr>
+            <tr><td>Bremerton–Silverdale–Port Orchard, WA</td><td class="num">11</td><td class="num">10</td><td class="num shift-up">+1</td></tr>
+            <tr><td>San Jose–Sunnyvale–Santa Clara, CA</td><td class="num">1</td><td class="num">1</td><td class="num">0</td></tr>
+            <tr><td>San Francisco–Oakland–Fremont, CA</td><td class="num">2</td><td class="num">3</td><td class="num shift-down">−1</td></tr>
+            <tr><td>Washington–Arlington–Alexandria, DC metro</td><td class="num">3</td><td class="num">4</td><td class="num shift-down">−1</td></tr>
+            <tr><td>Miami, FL</td><td class="num">125</td><td class="num">315</td><td class="num shift-down">−190</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="prose">
+        <h3>Median or mean?</h3>
+        <p>Both adjusted rankings use the same price index, yet they disagree more than the nominal and adjusted medians do. Their Spearman correlation is 0.916, and they share seven of the top ten metros. Bridgeport rises from sixth on the median to second on the mean. Mean income exceeded median income in all 387 metros, with a median mean-to-median ratio of 1.327. That gap reflects high-income households pulling the mean upward, so we keep the median as the primary measure.</p>
+
+        <h3>Income and prices move together</h3>
+        <p>In an exploratory check, regional prices and nominal median income are positively related, with a Pearson correlation of 0.792 and R² of 0.628. This is descriptive only. It does not show that higher prices cause higher incomes, and it does not show that income fully offsets cost. Whether a metro gives more purchasing power depends on its ratio of income to price, which the adjusted rankings measure directly.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- LIMITS -->
+  <section class="block" id="limits">
+    <div class="wrap">
+      <div class="prose">
+        <h2>Limits and ethics</h2>
+        <p>The adjusted figure is an area-level estimate, not a personal budget. The all-items RPP reflects overall metro prices rather than the mix of goods, rent, utilities, and transportation a particular household buys. Taxes, household size, childcare, debt, and whether a household rents or owns are not modeled. A metro with a high adjusted median may still be hard to afford for a household earning well below that median.</p>
+        <p>ACS values are survey estimates with margins of error. We did not propagate those margins through the adjusted values or rankings, so small rank differences should not be treated as statistically meaningful. The analysis also covers one year, so it cannot show trends or the effect of migration.</p>
+        <p>A single ranking can be read as a verdict on where people should live. That reading can hide inequality and differences in access to jobs, healthcare, and transportation. We treat the rankings as one input to a relocation decision rather than a recommendation.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- FUTURE WORK -->
+  <section class="block" id="future">
+    <div class="wrap">
+      <div class="prose">
+        <h2>Future work</h2>
+        <p>The same logic extends to relocation. If a household earns I<sub>a</sub> in an area with RPP P<sub>a</sub>, the income that keeps equivalent purchasing power in area b is:</p>
+        <div class="formula">
+          I<sub>b</sub> = I<sub>a</sub> × (P<sub>b</sub> ÷ P<sub>a</sub>)
+        </div>
+        <p>Use the calculator at the top to try this. A practical tool would also include taxes, housing costs, and household-specific expenses, which this study did not evaluate. Next steps include propagating ACS margins of error through simulation, comparing multiple years of data, adding livability measures such as healthcare access and commuting time, and testing whether clustering metros by income and cost profiles yields stable groups.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- RESOURCES -->
+  <section class="block" id="resources">
+    <div class="wrap">
+      <h2>Project resources</h2>
+      <p class="team" style="max-width: var(--measure);">Team: Richard Nguyen (problem framing, methods, integration), Colby O’Connell (cost-data preparation and visualizations), and Jaden Mounkhaty (income data and ranking comparisons). Each member contributed roughly one third of the work.</p>
+
+      <div class="resources">
+        <div class="resource">
+          <h3>Code</h3>
+          <p>Python workflow for joining ACS and BEA data, computing adjusted income, and comparing rankings.</p>
+          <a class="btn" href="https://github.com/nguyerichard25/CS3654proj" target="_blank" rel="noopener">View on GitHub</a>
+        </div>
+        <div class="resource">
+          <h3>Final paper</h3>
+          <p>Full write-up covering data, method, results, limitations, and references.</p>
+          <a class="btn" href="https://virginiatech-my.sharepoint.com/:w:/g/personal/colbyoco17_vt_edu/IQCQoni8tCe2S6IZsf7CbwXFATxuDwxxooCicuoUsNW0oiI?e=9Doe3b" target="_blank" rel="noopener">Read the paper (FinalProjectPaper.docx)</a>
+        </div>
+        <div class="resource">
+          <h3>Presentation</h3>
+          <p>Slides from the CS 3654 final presentation with the main findings and charts.</p>
+          <a class="btn" href="https://virginiatech-my.sharepoint.com/:p:/g/personal/colbyoco17_vt_edu/IQDi9luY1vFsSbdHHzq5167hAVd6huX7mEFptn3Gd4srPWQ?e=Hsihgf" target="_blank" rel="noopener">View slides (CS_3654 Final Presentation.pptx)</a>
+        </div>
+      </div>
+
+      <div class="prose" style="margin-top:2.5rem;">
+        <h3>References</h3>
+        <p class="team">U.S. Bureau of Economic Analysis (2026), Regional Price Parities by State and Metro Area: 2024, Table MARPP. U.S. Census Bureau (2025), 2024 ACS 1-Year Estimates, Tables B19013, B19025, and B11001. Aten, B. H. (2017), Regional Price Parities and Real Regional Income for the United States, <em>Social Indicators Research</em> 131(1), 123–143. Figueroa, E. B., Aten, B. H., and Martin, T. M. (2014), Expenditure Weights in the Regional Price Parities, BEA Working Paper 0112.</p>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>City Affordability Through Income and Cost of Living · CS/CMDA/STAT 3654 · Virginia Tech · Fall 2026</p>
+  </div>
+</footer>
+
+<script>
+  // Purchasing-power calculator and rank bar chart.
+  const fmt = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
+
+  function readNum(id) {
+    const v = parseFloat(document.getElementById(id).value);
+    return Number.isFinite(v) ? v : NaN;
+  }
+
+  function updateAdjusted() {
+    const inc = readNum("inc");
+    const rpp = readNum("rpp");
+    const out = document.getElementById("adjOut");
+    const err = document.getElementById("calcErr");
+    if (!(inc >= 0) || !(rpp > 0)) {
+      out.textContent = "—";
+      err.textContent = "Enter an income of zero or more and an RPP above zero.";
+      return;
+    }
+    err.textContent = "";
+    out.textContent = fmt.format(inc / (rpp / 100));
+  }
+
+  function updateMove() {
+    const inc = readNum("incA");
+    const pa = readNum("rppA");
+    const pb = readNum("rppB");
+    const out = document.getElementById("moveOut");
+    if (!(inc >= 0) || !(pa > 0) || !(pb > 0)) {
+      out.textContent = "—";
+      return;
+    }
+    out.textContent = fmt.format(inc * (pb / pa));
+  }
+
+  ["inc", "rpp"].forEach(id => document.getElementById(id).addEventListener("input", updateAdjusted));
+  ["incA", "rppA", "rppB"].forEach(id => document.getElementById(id).addEventListener("input", updateMove));
+  updateAdjusted();
+  updateMove();
+
+  // Bar chart from the top ten adjusted median values (thousands of dollars).
+  const top = [
+    { name: "San Jose", v: 149.245 },
+    { name: "Lexington Park", v: 121.483 },
+    { name: "San Francisco", v: 117.279 },
+    { name: "Washington, DC", v: 115.944 },
+    { name: "Napa", v: 109.062 },
+    { name: "Bridgeport", v: 108.925 },
+    { name: "Boston", v: 108.829 },
+    { name: "Raleigh", v: 104.062 },
+    { name: "Oxnard", v: 103.351 },
+    { name: "Bremerton", v: 103.262 }
+  ];
+  const max = top[0].v;
+  const barsEl = document.getElementById("bars");
+  top.forEach((m, i) => {
+    const row = document.createElement("div");
+    row.className = "bar-row" + (i === 0 ? " top" : "");
+    row.innerHTML =
+      '<span class="name">' + m.name + '</span>' +
+      '<span class="bar-track"><span class="bar-fill" style="display:block;width:' + ((m.v / max) * 100).toFixed(1) + '%"></span></span>' +
+      '<span class="val">$' + m.v.toFixed(1) + 'k</span>';
+    barsEl.appendChild(row);
+  });
+</script>
+</body>
+</html>
